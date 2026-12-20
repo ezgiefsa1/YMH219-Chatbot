@@ -12,8 +12,8 @@ using System.Threading.Tasks;
 namespace YMH219_Chatbot
 {
     /// <summary>
-    /// Sohbet mantığının kapsüllendiği servis sınıfı. Form yalnızca GonderAsync ve GecmisiTemizle'yi
-    /// çağırır; HTTP isteği, JSON hazırlama/çözümleme ve konuşma geçmişi bu sınıfın
+    /// Sohbet mantığının kapsüllendiği servis sınıfı. Form yalnızca GonderAsync, GecmisiTemizle ve
+    /// ModelleriGetirAsync'i çağırır; HTTP isteği, JSON hazırlama/çözümleme ve konuşma geçmişi bu sınıfın
     /// içinde saklıdır (kapsülleme).
     /// Model bilgisayarda yerel çalışan Ollama üzerinden hizmet verir (ücretsiz, API anahtarı gerekmez).
     /// </summary>
@@ -263,6 +263,54 @@ namespace YMH219_Chatbot
             $"Ollama'ya ulaşılamadı ({Adres}).\n\n" +
             "Ollama kurulu ve açık olmalı: Başlat menüsünden \"Ollama\"yı çalıştırın " +
             "(sağ alttaki simge alanında lama simgesi görünür), sonra tekrar deneyin.\n\nAyrıntı: " + ex.Message;
+
+        /// <summary>
+        /// Ollama'da yüklü modellerin adlarını getirir (GET /api/tags). Arayüzdeki model listesi bununla dolar.
+        /// Ollama'nın çalışıp çalışmadığını kontrol etmek için de kullanılır.
+        /// </summary>
+        public async Task<List<string>> ModelleriGetirAsync(CancellationToken iptal = default)
+        {
+            using (var sureli = CancellationTokenSource.CreateLinkedTokenSource(iptal))
+            {
+                sureli.CancelAfter(TimeSpan.FromSeconds(5));
+                string json;
+                try
+                {
+                    using (HttpResponseMessage yanit = await _http.GetAsync(Adres + "/api/tags", sureli.Token))
+                    {
+                        json = await yanit.Content.ReadAsStringAsync(sureli.Token);
+                        if (!yanit.IsSuccessStatusCode)
+                            throw new ChatHatasi(HataTuru.Servis, $"Model listesi alınamadı: HTTP {(int)yanit.StatusCode}.");
+                    }
+                }
+                catch (OperationCanceledException) when (iptal.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (OperationCanceledException ex)
+                {
+                    throw new ChatHatasi(HataTuru.ZamanAsimi, $"Ollama ({Adres}) 5 saniye içinde cevap vermedi.", ex);
+                }
+                catch (HttpRequestException ex)
+                {
+                    throw new ChatHatasi(HataTuru.Baglanti, BaglantiMesaji(ex), ex);
+                }
+
+                try
+                {
+                    OllamaModelListesi liste = JsonSerializer.Deserialize<OllamaModelListesi>(json);
+                    return (liste?.Modeller ?? new List<OllamaModelBilgisi>())
+                        .Where(m => !string.IsNullOrWhiteSpace(m.Ad))
+                        .Select(m => m.Ad)
+                        .OrderBy(ad => ad)
+                        .ToList();
+                }
+                catch (JsonException ex)
+                {
+                    throw new ChatHatasi(HataTuru.Cevap, "Model listesi okunamadı (JSON biçimi beklenenden farklı).", ex);
+                }
+            }
+        }
 
         public void Dispose() => _http.Dispose();
     }
