@@ -14,4 +14,11 @@
     <Version>1.0.0</Version>
   </PropertyGroup>
 
+  <!-- Yerel ayar dosyası varsa çıktı klasörüne kopyalanır. Bu dosya .gitignore ile depoya yüklenmez. -->
+  <ItemGroup>
+    <None Update="ayarlar.json" Condition="Exists('ayarlar.json')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

@@ -17,6 +17,10 @@ x86/
 packages/
 *.nupkg
 
+# Yerel ayar dosyası (bulut API'ye geçilirse API anahtarı buraya yazılır, depoya YÜKLENMEZ)
+# Örneği: YMH219-Chatbot/ayarlar.ornek.json
+ayarlar.json
+
 # Uygulamanın kaydettiği sohbet dosyaları
 sohbet*.json
 sohbet*.txt
