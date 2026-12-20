@@ -28,6 +28,12 @@ namespace YMH219_Chatbot
         /// </summary>
         public static readonly TimeSpan ZamanAsimi = TimeSpan.FromMinutes(3);
 
+        /// <summary>
+        /// Servise gönderilen en fazla mesaj sayısı (sistem talimatı hariç). Geçmiş uzadıkça en eski
+        /// mesajlar gönderilmez; çok uzun geçmiş hem yavaşlatır hem de modelin bağlam sınırını aşar.
+        /// </summary>
+        public const int AzamiBaglamMesaji = 30;
+
         // HttpClient her istekte yeniden oluşturulmaz; tek bir nesne uygulama boyunca kullanılır.
         private readonly HttpClient _http;
 
@@ -114,7 +120,7 @@ namespace YMH219_Chatbot
         }
 
         /// <summary>
-        /// Servise gidecek JSON gövdesini hazırlar: [sistem talimatı] + tüm konuşma geçmişi.
+        /// Servise gidecek JSON gövdesini hazırlar: [sistem talimatı] + son AzamiBaglamMesaji mesaj.
         /// </summary>
         internal OllamaChatIstegi IstekOlustur()
         {
@@ -128,7 +134,7 @@ namespace YMH219_Chatbot
             if (!string.IsNullOrWhiteSpace(SistemTalimati))
                 istek.Mesajlar.Add(new OllamaMesaj { Rol = ChatMesaji.RolSistem, Icerik = SistemTalimati.Trim() });
 
-            foreach (ChatMesaji m in _gecmis)
+            foreach (ChatMesaji m in _gecmis.Skip(Math.Max(0, _gecmis.Count - AzamiBaglamMesaji)))
                 istek.Mesajlar.Add(new OllamaMesaj { Rol = m.Rol, Icerik = m.Icerik });
 
             return istek;
