@@ -17,6 +17,10 @@ x86/
 packages/
 *.nupkg
 
+# Uygulamanın kaydettiği sohbet dosyaları
+sohbet*.json
+sohbet*.txt
+
 # Diğer
 *.log
 *.cache
